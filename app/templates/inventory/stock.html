@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Inventory & Batches <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+  <div class="text-muted">Valuation (cost): <strong>Rs {{ '{:,.0f}'.format(valuation) }}</strong></div></div>
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Medicine or batch number"></div>
+  <div class="col-md-4"><select class="form-select" name="filter"><option value="">All in-stock batches</option>
+    <option value="90" {{ 'selected' if flt=='90' }}>Expiring within 90 days</option><option value="60" {{ 'selected' if flt=='60' }}>Within 60 days</option>
+    <option value="30" {{ 'selected' if flt=='30' }}>Within 30 days</option><option value="expired" {{ 'selected' if flt=='expired' }}>Expired (not sellable)</option>
+    <option value="empty" {{ 'selected' if flt=='empty' }}>Empty batches</option></select></div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Filter</button></div>
+</form>
+<div class="table-responsive shadow-sm"><table class="table align-middle mb-0">
+<thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Qty</th><th class="text-end">Value (Rs)</th><th>Status</th><th></th></tr></thead><tbody>
+{% for b in batches %}{% set s = status(b) %}<tr>
+<td><a href="{{ url_for('inventory.medicine_detail', medicine_id=b.medicine_id) }}">{{ b.medicine.name }}</a></td><td>{{ b.batch_number }}</td><td>{{ b.expiry_date }}</td>
+<td class="text-end">{{ b.quantity }}</td><td class="text-end">{{ '{:,.0f}'.format(b.quantity * b.purchase_price) }}</td>
+<td><span class="badge text-bg-{{ {'expired':'danger','30':'danger','60':'warning','90':'info','ok':'success'}[s] }}">{{ 'Expired - not sellable' if s=='expired' else ('Expires in ' ~ b.days_to_expiry ~ ' d' if s!='ok' else 'OK') }}</span></td>
+<td class="text-end">{% if current_user.has_permission('inventory.manage') and b.quantity > 0 %}
+<button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#adj{{ b.id }}">Adjust</button>
+<div class="modal fade text-start" id="adj{{ b.id }}" tabindex="-1"><div class="modal-dialog"><form method="post" action="{{ url_for('inventory.adjust', batch_id=b.id) }}" class="modal-content">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="modal-header"><h5 class="modal-title">Adjust {{ b.medicine.name }} · {{ b.batch_number }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><div class="mb-3"><label class="form-label">Type</label><select class="form-select" name="kind">
+<option value="damaged">Damaged (remove)</option><option value="missing">Missing (remove)</option>
+{% if s=='expired' %}<option value="expired">Expired disposal (remove)</option>{% endif %}
+<option value="adjustment_remove">Count correction (remove)</option><option value="adjustment_add">Count correction (add)</option></select></div>
+<div class="mb-3"><label class="form-label">Quantity (current {{ b.quantity }})</label><input class="form-control" type="number" min="1" name="quantity" required></div>
+<div class="mb-1"><label class="form-label">Reason *</label><input class="form-control" name="reason" required></div></div>
+<div class="modal-footer"><button class="btn btn-success">Save adjustment</button></div></form></div></div>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-4">No batches match.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

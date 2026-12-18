@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Medicines{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Medicines</h1>
+  {% if current_user.has_permission('medicine.manage') %}<a class="btn btn-success" href="{{ url_for('inventory.medicine_new') }}"><i class="bi bi-plus-lg me-1"></i>Add medicine</a>{% endif %}
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Name, barcode, ingredient or maker"></div>
+  <div class="col-md-3"><select class="form-select" name="category"><option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="status"><option value="">Active</option>
+    <option value="low" {{ 'selected' if status=='low' }}>Low stock</option><option value="inactive" {{ 'selected' if status=='inactive' }}>Inactive</option></select></div>
+  <div class="col-md-2"><select class="form-select" name="sort">
+    <option value="name" {{ 'selected' if sort=='name' }}>Sort: name</option><option value="price" {{ 'selected' if sort=='price' }}>Sort: price</option>
+    <option value="stock" {{ 'selected' if sort=='stock' }}>Sort: stock</option></select></div>
+  <div class="col-md-1"><button class="btn btn-outline-secondary w-100" data-no-loading>Go</button></div>
+</form>
+<div class="table-responsive shadow-sm"><table class="table table-hover align-middle mb-0">
+<thead><tr><th>Medicine</th><th>Category</th><th>Barcode</th><th class="text-end">Price (Rs)</th><th class="text-end">Sellable stock ({{ active_branch.name }})</th><th></th></tr></thead><tbody>
+{% for m in meds %}<tr>
+<td><a href="{{ url_for('inventory.medicine_detail', medicine_id=m.id) }}">{{ m.name }}</a> <small class="text-muted">{{ m.strength or '' }} · {{ m.pack_size or '' }}</small>
+  {% if m.requires_prescription %}<span class="badge text-bg-secondary">Rx</span>{% endif %}
+  {% if m.is_temperature_sensitive %}<span class="badge text-bg-info">Cold chain</span>{% endif %}</td>
+<td>{{ m.category.name }}</td><td class="small">{{ m.barcode or '-' }}</td>
+<td class="text-end">{{ '{:,.2f}'.format(m.selling_price) }}</td>
+<td class="text-end"><span class="badge text-bg-{{ 'warning' if m.sellable_in(active_branch.id) < m.min_stock_level else 'success' }}">{{ m.sellable_in(active_branch.id) }}</span>
+  {% if m.expired_in(active_branch.id) %}<span class="badge text-bg-danger" title="Expired stock: blocked from sale">{{ m.expired_in(active_branch.id) }} expired</span>{% endif %}</td>
+<td class="text-end text-nowrap">
+{% if current_user.has_permission('medicine.manage') %}
+<a class="btn btn-sm btn-outline-primary" href="{{ url_for('inventory.medicine_edit', medicine_id=m.id) }}">Edit</a>
+<form class="d-inline" method="post" action="{{ url_for('inventory.medicine_delete', medicine_id=m.id) }}" onsubmit="return confirm('Delete {{ m.name }}? Medicines with batches or history are deactivated instead.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" data-no-loading>Delete</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No medicines found.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

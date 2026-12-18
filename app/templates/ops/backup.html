@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Backup{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Database backup</h1>
+<div class="card card-body border-0 shadow-sm" style="max-width:640px">
+<p>Download a consistent snapshot of the whole database (users, stock, sales, history). Keep copies somewhere safe.</p>
+<form method="post" action="{{ url_for('ops.backup_download') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-success" data-no-loading><i class="bi bi-download"></i> Download backup</button></form>
+<hr><h2 class="h6">To restore</h2><ol class="small mb-0"><li>Stop the server (close the black window).</li><li>In the project's <code>instance</code> folder, replace <code>pharmacy.db</code> with your backup file (rename it to <code>pharmacy.db</code>).</li><li>Start the app again.</li></ol>
+<div class="form-text mt-2">Restore is done manually on purpose: replacing the database while the app is running could corrupt data.</div></div>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}{{ p.purchase_number }}{% endblock %}
+{% block content %}
+<h1 class="h4">Purchase {{ p.purchase_number }}</h1>
+<div class="text-muted mb-3">{{ p.supplier.name }} · {{ p.purchase_date }} · received by {{ p.created_by.username }} {{ '· ' ~ p.notes if p.notes }}</div>
+<div class="table-responsive shadow-sm mb-3"><table class="table mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Qty</th><th class="text-end">Unit cost</th><th class="text-end">Total</th></tr></thead><tbody>
+{% for i in p.items %}<tr><td>{{ i.medicine.name }}</td><td>{{ i.batch.batch_number if i.batch else '-' }}</td><td>{{ i.batch.expiry_date if i.batch else '-' }}</td>
+<td class="text-end">{{ i.quantity }}</td><td class="text-end">{{ '{:,.2f}'.format(i.unit_cost) }}</td><td class="text-end">{{ '{:,.2f}'.format(i.line_total) }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="row"><div class="col-md-5"><div class="card card-body"><div class="d-flex justify-content-between"><span>Total</span><strong>Rs {{ '{:,.2f}'.format(p.total_amount) }}</strong></div>
+<div class="d-flex justify-content-between"><span>Paid</span><span>Rs {{ '{:,.2f}'.format(p.amount_paid) }}</span></div>
+<div class="d-flex justify-content-between"><span>Outstanding</span><strong class="text-danger">Rs {{ '{:,.2f}'.format(p.total_amount - p.amount_paid) }}</strong></div>
+{% if p.payment_status != 'paid' %}<form method="post" action="{{ url_for('purchasing.purchase_pay', pid=p.id) }}" class="d-flex gap-2 mt-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input class="form-control" type="number" step="0.01" min="0.01" name="amount" placeholder="Payment (Rs)" required><button class="btn btn-success">Record</button></form>{% endif %}</div></div></div>
+{% endblock %}

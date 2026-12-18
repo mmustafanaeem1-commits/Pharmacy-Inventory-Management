@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Customer{% endblock %}
+{% block content %}{% set v = form if form else {} %}
+<h1 class="h4 mb-3">{{ 'Edit ' ~ c.name if c else 'Add customer' }}</h1>
+<form method="post" class="card card-body" style="max-width:520px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="mb-3"><label class="form-label">Name *</label><input class="form-control" name="name" required value="{{ v.get('name', c.name if c else '') }}"></div>
+<div class="mb-3"><label class="form-label">Phone (optional)</label><input class="form-control" name="phone" value="{{ v.get('phone', (c.phone or '') if c else '') }}"></div>
+<div class="mb-3"><label class="form-label">Email (optional)</label><input class="form-control" type="email" name="email" value="{{ v.get('email', (c.email or '') if c else '') }}"></div>
+<div><button class="btn btn-success">Save</button> <a class="btn btn-link" href="{{ url_for('ops.customers') }}">Cancel</a></div></form>{% endblock %}

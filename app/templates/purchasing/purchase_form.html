@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}New purchase{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Receive stock / new purchase</h1><p class="text-muted">Saving creates the batches, adds the stock and records every movement in the history.</p>
+<form method="post" class="card card-body border-0 shadow-sm"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3 mb-3">
+<div class="col-md-5"><label class="form-label">Supplier *</label><select class="form-select" name="supplier_id" required><option value="">Choose...</option>
+{% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if form.get('supplier_id') == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><label class="form-label">Amount paid now (Rs)</label><input class="form-control" type="number" min="0" step="0.01" name="amount_paid" value="{{ form.get('amount_paid', 0) }}"></div>
+<div class="col-md-4"><label class="form-label">Notes</label><input class="form-control" name="notes" value="{{ form.get('notes', '') }}"></div></div>
+<div class="table-responsive"><table class="table align-middle" id="lines"><thead><tr><th style="width:30%">Medicine</th><th>Batch no.</th><th>Expiry</th><th style="width:90px">Qty</th><th style="width:120px">Unit cost</th><th></th></tr></thead><tbody></tbody></table></div>
+<div><button type="button" class="btn btn-outline-secondary btn-sm" id="addLine" data-no-loading><i class="bi bi-plus"></i> Add line</button></div>
+<div class="mt-3"><button class="btn btn-success">Receive and save</button> <a class="btn btn-link" href="{{ url_for('purchasing.purchases') }}">Cancel</a></div></form>
+<template id="rowTpl"><tr><td><select class="form-select" name="medicine_id"><option value="">Choose...</option>
+{% for m in meds %}<option value="{{ m.id }}" data-cost="{{ m.purchase_price }}">{{ m.name }} {{ m.strength or '' }}</option>{% endfor %}</select></td>
+<td><input class="form-control" name="batch_number"></td><td><input class="form-control" type="date" name="expiry_date"></td>
+<td><input class="form-control" type="number" min="1" name="quantity"></td><td><input class="form-control" type="number" min="0" step="0.01" name="unit_cost"></td>
+<td><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest('tr').remove()">&times;</button></td></tr></template>
+{% endblock %}
+{% block scripts %}<script>
+function addRow(){ const tb=document.querySelector('#lines tbody'); tb.appendChild(document.getElementById('rowTpl').content.cloneNode(true));
+  const row=tb.lastElementChild; row.querySelector('select').onchange=function(){ const c=this.selectedOptions[0].dataset.cost; if(c) row.querySelector('[name=unit_cost]').value=c; }; }
+document.getElementById('addLine').onclick=addRow; addRow(); addRow();
+</script>{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% macro card(label, value, icon, color='success', sub='') %}
+<div class="col-6 col-lg-3"><div class="card h-100 border-0 shadow-sm"><div class="card-body d-flex align-items-center gap-3">
+<div class="stat-icon bg-{{ color }}-subtle text-{{ color }}"><i class="bi bi-{{ icon }}"></i></div>
+<div><div class="text-muted small">{{ label }}</div><div class="fs-5 fw-semibold">{{ value }}</div>{% if sub %}<div class="small text-muted">{{ sub }}</div>{% endif %}</div>
+</div></div></div>
+{% endmacro %}
+{% block content %}
+<h1 class="h4 mb-3">Dashboard <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+{% if summaries %}
+<div class="card border-0 shadow-sm mb-3"><div class="card-body"><h2 class="h6">Branches at a glance <span class="text-muted fw-normal small">(this month; click a branch to work in it)</span></h2>
+<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Branch</th><th class="text-end">Sales (month)</th><th class="text-end">Stock value</th>
+<th class="text-end">Expired stock</th><th class="text-end">Expiring in 30 days</th><th class="text-end">Owed to suppliers</th></tr></thead><tbody>
+{% for b, x in summaries %}<tr class="{{ 'table-success' if b.id == active_branch.id }}">
+<td><form method="post" action="{{ url_for('main.switch_branch') }}" class="d-inline" data-no-loading><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="branch_id" value="{{ b.id }}"><button class="btn btn-link p-0 fw-semibold">{{ b.name }}</button></form></td>
+<td class="text-end">Rs {{ '{:,.0f}'.format(x.month_sales) }}</td><td class="text-end">Rs {{ '{:,.0f}'.format(x.inventory_value) }}</td>
+<td class="text-end {{ 'text-danger fw-semibold' if x.expired_count }}">{{ x.expired_count }} batch(es) · Rs {{ '{:,.0f}'.format(x.expired_value) }}</td>
+<td class="text-end {{ 'text-warning fw-semibold' if x.near30_count }}">{{ x.near30_count }} batch(es)</td>
+<td class="text-end {{ 'text-danger fw-semibold' if x.unpaid_amount }}">Rs {{ '{:,.0f}'.format(x.unpaid_amount) }} ({{ x.unpaid_count }} bill(s))</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endif %}
+{% if s.alerts %}<div class="mb-3">{% for level, text, ep in s.alerts %}
+<a href="{{ url_for(ep) }}" class="alert alert-{{ level }} py-2 mb-2 d-block text-decoration-none">{{ text }}</a>{% endfor %}</div>{% endif %}
+<div class="row g-3 mb-3">
+  {{ card('Medicines in stock here', s.total_medicines, 'capsule') }}
+  {{ card('Inventory value (cost)', 'Rs ' ~ '{:,.0f}'.format(s.inventory_value), 'cash-stack', 'primary') }}
+  {{ card("Today's sales", 'Rs ' ~ '{:,.0f}'.format(s.sales_today), 'receipt') }}
+  {{ card('Monthly revenue', 'Rs ' ~ '{:,.0f}'.format(s.revenue_month), 'graph-up') }}
+  {{ card('Est. profit (month)', 'Rs ' ~ '{:,.0f}'.format(s.profit_month), 'piggy-bank', 'success', 'after expenses') }}
+  {{ card('Low-stock medicines', s.low_stock|length, 'exclamation-triangle', 'warning') }}
+  {{ card('Near expiry (90 days)', s.near_expiry_count, 'hourglass-split', 'warning', 'Rs ' ~ '{:,.0f}'.format(s.near_expiry_value)) }}
+  {{ card('Expired batches', s.expired_count, 'x-octagon', 'danger', 'Rs ' ~ '{:,.0f}'.format(s.expired_value)) }}
+  {{ card('Dead stock value', 'Rs ' ~ '{:,.0f}'.format(s.dead_value), 'archive', 'secondary', s.dead_count ~ ' medicines idle 30+ days') }}
+  {{ card('Unpaid purchases', s.unpaid_purchases, 'truck', 'secondary') }}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6">Sales and gross profit, last 14 days</h2><canvas id="salesChart" height="120"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6">Batches by expiry window</h2><canvas id="expChart" height="200"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Stock value by category</h2><canvas id="catChart" height="150"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Recent transactions</h2>
+    <ul class="list-group list-group-flush">{% for t in s.recent_sales %}
+    <li class="list-group-item d-flex justify-content-between"><a href="{{ url_for('sales.detail', sale_id=t.id) }}">{{ t.invoice_number }}</a>
+    <span class="text-muted small">{{ t.sale_date|local }}</span><strong>Rs {{ '{:,.0f}'.format(t.total) }}</strong></li>
+    {% else %}<li class="list-group-item text-muted">No sales yet.</li>{% endfor %}</ul></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('salesChart'),{type:'line',data:{labels:{{ s.chart_sales.labels|tojson }},datasets:[
+ {label:'Net sales (Rs)',data:{{ s.chart_sales.revenue|tojson }},borderColor:'#0f766e',backgroundColor:'#0f766e33',fill:true,tension:.3},
+ {label:'Gross profit (Rs)',data:{{ s.chart_sales.profit|tojson }},borderColor:'#f59e0b',tension:.3}]}});
+new Chart(document.getElementById('catChart'),{type:'bar',data:{labels:{{ s.chart_category.labels|tojson }},datasets:[{label:'Rs (cost value)',data:{{ s.chart_category.data|tojson }},backgroundColor:'#0f766e'}]},options:{plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('expChart'),{type:'doughnut',data:{labels:{{ s.chart_expiry.labels|tojson }},datasets:[{data:{{ s.chart_expiry.data|tojson }},backgroundColor:['#dc2626','#f97316','#facc15','#60a5fa','#16a34a']}]}});
+</script>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}{{ c.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><div><h1 class="h4 mb-0">{{ c.name }}</h1><div class="text-muted">{{ c.phone or '' }} {{ c.email or '' }}</div></div><a class="btn btn-outline-primary" href="{{ url_for('ops.customer_edit', cid=c.id) }}">Edit</a></div>
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="card card-body"><div class="small text-muted">Total purchases</div>Rs {{ '{:,.0f}'.format(total) }}</div></div>
+<div class="col-md-4"><div class="card card-body"><div class="small text-muted">Loyalty points</div>{{ c.loyalty_points }}{% if current_user.has_permission('loyalty.view') %} <a class="small" href="{{ url_for('loyalty.detail', cid=c.id) }}">history</a>{% endif %}</div></div>
+<div class="col-md-4"><div class="card card-body"><div class="small text-muted">Orders</div>{{ c.sales|length }}</div></div></div>
+<h2 class="h6">Purchase history</h2><div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Total</th><th>Status</th></tr></thead><tbody>
+{% for s in sales %}<tr><td>{% if current_user.has_permission('sales.view') %}<a href="{{ url_for('sales.detail', sale_id=s.id) }}">{{ s.invoice_number }}</a>{% else %}{{ s.invoice_number }}{% endif %}</td><td>{{ s.sale_date|local }}</td><td class="text-end">{{ '{:,.2f}'.format(s.total) }}</td><td>{{ s.status.replace('_',' ') }}</td></tr>
+{% else %}<tr><td colspan="4" class="text-center text-muted py-3">No purchases yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

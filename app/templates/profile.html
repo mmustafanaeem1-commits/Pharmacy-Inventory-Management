@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">My profile</h1>
+<div class="card card-body" style="max-width:520px"><dl class="row mb-0">
+<dt class="col-5">Name</dt><dd class="col-7">{{ current_user.full_name }}</dd>
+<dt class="col-5">Username</dt><dd class="col-7">{{ current_user.username }}</dd>
+<dt class="col-5">Role</dt><dd class="col-7">{{ current_user.role.name }}</dd>
+<dt class="col-5">Email</dt><dd class="col-7">{{ current_user.email or '-' }}</dd>
+<dt class="col-5">Last login</dt><dd class="col-7">{{ current_user.last_login_at.strftime('%Y-%m-%d %H:%M') + ' UTC' if current_user.last_login_at else '-' }}</dd>
+<dt class="col-5">Member since</dt><dd class="col-7">{{ current_user.created_at.strftime('%Y-%m-%d') }}</dd></dl></div>
+<a class="btn btn-outline-success mt-3" href="{{ url_for('auth.change_password') }}">Change password</a>
+{% endblock %}

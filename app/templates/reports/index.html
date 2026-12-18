@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Reports{% endblock %}
+{% macro dl(kind, text, qs) %}<a class="btn btn-sm btn-outline-success" href="{{ url_for('reports.export', kind=kind, fmt='xlsx') }}?{{ qs }}">Excel</a>
+<a class="btn btn-sm btn-outline-danger" href="{{ url_for('reports.export', kind=kind, fmt='pdf') }}?{{ qs }}">PDF</a> <span class="ms-1">{{ text }}</span>{% endmacro %}
+{% block content %}
+<h1 class="h4 mb-3">Reports <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+<form class="row g-2 mb-3"><div class="col-md-3"><select class="form-select" name="period" id="period">
+{% for v, t in [('today','Today'),('week','This week'),('month','This month'),('custom','Custom range')] %}<option value="{{ v }}" {{ 'selected' if period == v }}>{{ t }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><input class="form-control" type="date" name="start" value="{{ start }}"></div><div class="col-md-3"><input class="form-control" type="date" name="end" value="{{ end }}"></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Apply</button></div></form>
+{% set qs = 'period=' ~ period ~ '&start=' ~ start ~ '&end=' ~ end %}
+{% if fin %}
+<h2 class="h6">Financial summary: {{ label }} · {{ active_branch.name }}</h2>
+<div class="row g-3 mb-3">
+{% for t, v in [('Sales (net of refunds)', fin.net_sales), ('Refunds', fin.refunds), ('Cost of goods sold', fin.cogs), ('Gross profit', fin.gross_profit), ('Purchases (stock bought)', fin.purchases), ('Operating expenses', fin.expenses), ('Net profit (estimate)', fin.net_profit)] if v is not none %}
+<div class="col-6 col-lg-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">{{ t }}</div><div class="fs-5 fw-semibold {{ 'text-danger' if v < 0 }}">Rs {{ '{:,.0f}'.format(v) }}</div></div></div>{% endfor %}
+<div class="col-6 col-lg-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">Gross margin / sales count</div><div class="fs-5 fw-semibold">{{ '%.1f'|format(fin.margin) }}% · {{ fin.sales_count }}</div></div></div></div>
+<p class="small text-muted">Gross profit = net sales minus the purchase cost of the batches actually sold. Net profit estimate = gross profit minus recorded expenses (stock purchases are not double counted).</p>
+{% endif %}
+<div class="card card-body border-0 shadow-sm mb-3"><h2 class="h6">Stock value</h2>
+Inventory at cost: <strong>Rs {{ '{:,.0f}'.format(cost) }}</strong> · at selling price: <strong>Rs {{ '{:,.0f}'.format(retail) }}</strong></div>
+<div class="card card-body border-0 shadow-sm"><h2 class="h6">Downloads</h2><div class="d-grid gap-2">
+{% if fin %}<div>{{ dl('sales', 'Sales report', qs) }}</div><div>{{ dl('profit', 'Profit margin per medicine', qs) }}</div><div>{{ dl('outstanding', 'Supplier outstanding payments', qs) }}</div>{% endif %}
+<div>{{ dl('inventory', 'Inventory valuation by batch', qs) }}</div><div>{{ dl('expiry', 'Expiry report', qs) }}</div><div>{{ dl('wastage', 'Wastage report (expired / damaged / missing)', qs) }}</div></div>
+<div class="small text-muted mt-2">Wastage in this period: {{ wastage|length }} record(s).</div></div>
+{% endblock %}

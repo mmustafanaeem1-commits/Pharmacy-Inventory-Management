@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}{{ c.name }} · loyalty{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><div><h1 class="h4 mb-0">{{ c.name }}</h1><div class="text-muted">Customer ID {{ c.id }} · {{ c.phone or 'no phone' }}</div></div>
+<a class="btn btn-outline-secondary" href="{{ url_for('loyalty.index') }}">Back</a></div>
+<div class="row g-3 mb-3">
+<div class="col-6 col-md-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">Current balance</div><div class="fs-4 fw-semibold text-success">{{ c.loyalty_points }}</div><div class="small text-muted">= Rs {{ '{:,.0f}'.format(c.loyalty_points * rules.point_value) }}</div></div></div>
+<div class="col-6 col-md-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">Points earned</div><div class="fs-4 fw-semibold">{{ earned }}</div></div></div>
+<div class="col-6 col-md-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">Points redeemed</div><div class="fs-4 fw-semibold">{{ redeemed }}</div></div></div>
+<div class="col-6 col-md-3"><div class="card card-body border-0 shadow-sm"><div class="small text-muted">Expiring within 30 days</div><div class="fs-4 fw-semibold {{ 'text-danger' if expiring }}">{{ expiring if rules.expiry_months else 'n/a' }}</div>
+<div class="small text-muted">{{ 'Policy: ' ~ rules.expiry_months ~ ' months' if rules.expiry_months else 'No expiry policy' }}</div></div></div></div>
+{% if current_user.has_permission('loyalty.adjust') %}
+<form method="post" action="{{ url_for('loyalty.adjust', cid=c.id) }}" class="card card-body border-0 shadow-sm mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h2 class="h6">Manual adjustment (recorded with your name and reason)</h2><div class="row g-2">
+<div class="col-md-3"><input class="form-control" type="number" name="points" placeholder="+50 or -20" required></div>
+<div class="col-md-6"><input class="form-control" name="reason" placeholder="Reason (required)" required></div>
+<div class="col-md-3"><button class="btn btn-warning w-100" onclick="return confirm('Adjust this customer\'s points?')">Apply adjustment</button></div></div></form>{% endif %}
+{% if current_user.has_permission('loyalty.all_branches') %}<form class="d-flex gap-2 mb-2"><select class="form-select" name="branch" style="max-width:240px"><option value="">All branches</option>
+{% for b in branches %}<option value="{{ b.id }}" {{ 'selected' if branch == b.id }}>{{ b.name }}</option>{% endfor %}</select><button class="btn btn-outline-secondary" data-no-loading>Filter</button></form>{% endif %}
+<h2 class="h6">Complete points history</h2>
+<div class="table-responsive shadow-sm"><table class="table table-sm align-middle mb-0"><thead><tr><th>Date</th><th>Type</th><th class="text-end">Points</th><th class="text-end">Balance after</th><th>Sale</th><th>Branch</th><th>By</th><th>Reason</th></tr></thead><tbody>
+{% for t in txs %}<tr><td>{{ t.created_at|local }}</td><td>{{ t.type.replace('_',' ')|title }}</td>
+<td class="text-end {{ 'text-success' if t.points > 0 else 'text-danger' }}">{{ '%+d'|format(t.points) }}</td><td class="text-end">{{ t.balance_after }}</td>
+<td>{% if t.sale and current_user.has_permission('sales.view_all') %}<a href="{{ url_for('sales.detail', sale_id=t.sale_id) }}">{{ t.sale.invoice_number }}</a>{% else %}{{ t.sale.invoice_number if t.sale else '-' }}{% endif %}</td>
+<td>{{ t.branch.name if t.branch else '-' }}</td><td>{{ t.user.username }}</td><td>{{ t.reason or '' }}</td></tr>
+{% else %}<tr><td colspan="8" class="text-center text-muted py-3">No loyalty activity yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

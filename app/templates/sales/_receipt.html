@@ -1,0 +1,23 @@
+<div class="receipt">
+  <div class="text-center mb-2"><div class="fw-bold fs-5">{{ config.PHARMACY_NAME }}</div><div class="small text-muted">{{ config.PHARMACY_ADDRESS }}</div></div>
+  <div class="d-flex justify-content-between small"><span>Invoice <strong>{{ sale.invoice_number }}</strong></span><span>{{ sale.sale_date|local }}</span></div>
+  <div class="small text-muted mb-2">Cashier: {{ sale.cashier.full_name }} · {{ sale.payment_method|title }}{% if sale.status != 'completed' %} · <span class="text-danger">{{ sale.status.replace('_',' ')|title }}</span>{% endif %}</div>
+  <table class="table table-sm"><thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th></tr></thead><tbody>
+  {% for it in sale.items %}<tr><td>{{ it.medicine.name }} {{ it.medicine.strength or '' }}</td><td class="text-end">{{ it.quantity }}</td>
+    <td class="text-end">{{ '{:,.2f}'.format(it.unit_price) }}</td><td class="text-end">{{ '{:,.2f}'.format(it.line_total) }}</td></tr>{% endfor %}</tbody></table>
+  <div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ '{:,.2f}'.format(sale.subtotal) }}</span></div>
+  {% if sale.discount %}<div class="d-flex justify-content-between"><span>Discount</span><span>-{{ '{:,.2f}'.format(sale.discount) }}</span></div>{% endif %}
+  {% if sale.loyalty_discount %}<div class="d-flex justify-content-between"><span>Loyalty discount</span><span>-{{ '{:,.2f}'.format(sale.loyalty_discount) }}</span></div>{% endif %}
+  {% if sale.tax %}<div class="d-flex justify-content-between"><span>Tax</span><span>{{ '{:,.2f}'.format(sale.tax) }}</span></div>{% endif %}
+  <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-1"><span>Total (Rs)</span><span>{{ '{:,.2f}'.format(sale.total) }}</span></div>
+  {% if sale.customer %}
+  <div class="border rounded p-2 mt-3 small"><div class="fw-bold">LOYALTY POINTS SUMMARY</div>
+    <div>Customer: {{ sale.customer.name }}</div>
+    <div class="d-flex justify-content-between"><span>Previous points</span><span>{{ sale.loyalty_points_before }}</span></div>
+    <div class="d-flex justify-content-between"><span>Points used</span><span>{{ sale.loyalty_points_used }}</span></div>
+    <div class="d-flex justify-content-between"><span>Loyalty discount</span><span>Rs {{ '{:,.2f}'.format(sale.loyalty_discount) }}</span></div>
+    <div class="d-flex justify-content-between"><span>Final payable</span><span>Rs {{ '{:,.2f}'.format(sale.total) }}</span></div>
+    <div class="d-flex justify-content-between"><span>Points earned</span><span>{{ sale.loyalty_points_earned }}</span></div>
+    <div class="d-flex justify-content-between fw-bold"><span>Remaining points</span><span>{{ sale.loyalty_points_after }}</span></div></div>{% endif %}
+  <div class="text-center mt-3"><img src="{{ qr }}" width="130" height="130" alt="QR receipt"><div class="small text-muted">Scan for your digital receipt</div></div>
+</div>

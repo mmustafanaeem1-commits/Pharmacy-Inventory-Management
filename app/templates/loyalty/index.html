@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Loyalty points{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Loyalty points</h1>
+{% if current_user.has_permission('settings.manage') %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('loyalty.settings') }}"><i class="bi bi-gear"></i> Rules</a>{% endif %}</div>
+<div class="alert alert-info py-2 small">Current rules: earn 1 point per <strong>Rs {{ '{:,.0f}'.format(rules.rs_per_point) }}</strong> spent (after all discounts) ·
+1 point = <strong>Rs {{ rules.point_value }}</strong> discount · points expiry: <strong>{{ (rules.expiry_months ~ ' months') if rules.expiry_months else 'never' }}</strong>.
+Points work at every branch.</div>
+<form class="row g-2 mb-3"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by phone number, name or customer ID" autofocus></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Search</button></div></form>
+<div class="table-responsive shadow-sm"><table class="table table-hover align-middle mb-0"><thead><tr><th>ID</th><th>Customer</th><th>Phone</th><th class="text-end">Balance</th><th class="text-end">Earned</th><th class="text-end">Redeemed</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.c.id }}</td><td><a href="{{ url_for('loyalty.detail', cid=r.c.id) }}">{{ r.c.name }}</a></td><td>{{ r.c.phone or '-' }}</td>
+<td class="text-end"><span class="badge text-bg-success fs-6">{{ r.c.loyalty_points }}</span></td><td class="text-end">{{ r.earned }}</td><td class="text-end">{{ r.redeemed }}</td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No customers found.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

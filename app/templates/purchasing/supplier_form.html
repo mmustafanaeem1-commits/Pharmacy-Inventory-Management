@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Supplier{% endblock %}
+{% block content %}
+{% set v = form if form else {} %}
+<h1 class="h4 mb-3">{{ 'Edit ' ~ s.name if s else 'Add supplier' }}</h1>
+<form method="post" class="card card-body" style="max-width:600px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="row g-3">
+<div class="col-12"><label class="form-label">Name *</label><input class="form-control" name="name" required value="{{ v.get('name', s.name if s else '') }}"></div>
+<div class="col-md-6"><label class="form-label">Contact person</label><input class="form-control" name="contact_person" value="{{ v.get('contact_person', (s.contact_person or '') if s else '') }}"></div>
+<div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="phone" value="{{ v.get('phone', (s.phone or '') if s else '') }}"></div>
+<div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ v.get('email', (s.email or '') if s else '') }}"></div>
+<div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ v.get('address', (s.address or '') if s else '') }}"></div>
+{% if s %}<div class="col-md-4"><select class="form-select" name="is_active"><option value="1">Active</option><option value="0" {{ 'selected' if not s.is_active }}>Inactive</option></select></div>{% endif %}
+</div><div class="mt-3"><button class="btn btn-success">Save</button> <a class="btn btn-link" href="{{ url_for('purchasing.suppliers') }}">Cancel</a></div></form>
+{% endblock %}

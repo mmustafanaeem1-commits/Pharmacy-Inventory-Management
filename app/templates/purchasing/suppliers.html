@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Suppliers <span class="badge text-bg-primary" title="Purchases and unpaid amounts shown are for this branch">{{ active_branch.name }}</span></h1>
+<div><a class="btn btn-outline-secondary" href="{{ url_for('purchasing.compare') }}">Price comparison</a>
+<a class="btn btn-success" href="{{ url_for('purchasing.supplier_new') }}"><i class="bi bi-plus-lg"></i> Add supplier</a></div></div>
+<form class="row g-2 mb-3"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search supplier or contact"></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Search</button></div></form>
+<div class="table-responsive shadow-sm"><table class="table table-hover align-middle mb-0"><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th class="text-end">Purchases</th><th class="text-end">Outstanding (Rs)</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('purchasing.supplier_detail', sid=r.s.id) }}">{{ r.s.name }}</a></td><td>{{ r.s.contact_person or '-' }}</td><td>{{ r.s.phone or '-' }}</td>
+<td class="text-end">{{ r.count }}</td><td class="text-end {{ 'text-danger' if r.outstanding > 0 }}">{{ '{:,.0f}'.format(r.outstanding) }}</td>
+<td><span class="badge text-bg-{{ 'success' if r.s.is_active else 'secondary' }}">{{ 'Active' if r.s.is_active else 'Inactive' }}</span></td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No suppliers.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

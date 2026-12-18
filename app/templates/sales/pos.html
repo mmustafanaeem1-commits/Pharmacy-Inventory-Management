@@ -1,0 +1,245 @@
+{% extends "base.html" %}{% block title %}Sales & Billing{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Sales & Billing</h1>
+  {% if shift %}<span class="badge text-bg-success">Shift open</span>{% else %}
+  <a href="{{ url_for('sales.shifts') }}" class="badge text-bg-warning text-decoration-none">No open shift - open one to track cash</a>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <label class="form-label">Search by name, ingredient or scan barcode</label>
+      <input id="search" class="form-control form-control-lg" placeholder="Type or scan..." autocomplete="off" autofocus>
+      <div id="results" class="list-group mt-2"></div>
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <div class="table-responsive"><table class="table align-middle mb-2">
+        <thead><tr><th>Medicine</th><th style="width:110px">Qty</th><th class="text-end">Price</th><th class="text-end">Total</th><th></th></tr></thead>
+        <tbody id="cart"><tr><td colspan="5" class="text-center text-muted py-4">Bill is empty</td></tr></tbody></table></div>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-6"><label class="form-label small">Customer (optional)</label>
+          <div class="input-group"><select id="customer" class="form-select"><option value="">Walk-in (no details needed)</option>
+          {% for c in customers if c.name != 'Walk-in Customer' %}<option value="{{ c.id }}">{{ c.name }}{{ ' · ' ~ c.phone if c.phone }}</option>{% endfor %}</select>
+          <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#custModal" data-no-loading title="Add new customer"><i class="bi bi-person-plus"></i> New</button></div></div>
+        <div class="col-md-3"><label class="form-label small">Discount (Rs)</label><input id="discount" type="number" min="0" step="0.01" value="0" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label small">Payment <a href="#" id="payQrLink" class="ms-1 small" data-no-loading>Pay by QR</a></label><select id="payment" class="form-select">
+          <option value="cash">Cash</option><option value="card">Card</option><option value="online">Online (scan QR)</option></select></div>
+      </div>
+      <div id="payBox" class="border rounded p-3 mt-3 d-none text-center">
+        <div class="fw-semibold mb-1"><i class="bi bi-qr-code-scan"></i> Customer scans to pay <span id="payAmt"></span></div>
+        <img id="payQr" alt="Payment QR" width="220" height="220" class="d-none">
+        <div class="small text-muted mb-2">Open JazzCash / Easypaisa / any bank app &rarr; Scan QR. Amount is filled in automatically.<br>
+          Pays to <strong id="payAcct"></strong>. <span id="payErr" class="text-danger"></span></div>
+        <button class="btn btn-sm btn-outline-secondary" type="button" id="payRefresh" data-no-loading>Refresh QR</button>
+        <div class="form-check d-inline-block text-start ms-3"><input class="form-check-input" type="checkbox" id="payDone">
+          <label class="form-check-label" for="payDone">I have received this payment (SMS / app)</label></div>
+      </div>
+      <div id="loyaltyBox" class="border rounded p-2 mt-3 d-none bg-light">
+        <div class="fw-semibold mb-1"><i class="bi bi-award text-warning"></i> Redeem Loyalty Points</div>
+        <div class="small mb-2">Available points: <strong id="lpBalance">0</strong> <span class="text-muted" id="lpValue"></span> <span class="text-danger" id="lpExpiring"></span></div>
+        <div class="input-group input-group-sm"><input id="lpUse" type="number" min="0" step="1" value="0" class="form-control" aria-label="Points to use">
+          <button class="btn btn-outline-secondary" type="button" id="lpMax" data-no-loading>Use max</button></div>
+        <div class="small mt-1">Loyalty discount: <strong>Rs <span id="lpDisc">0.00</span></strong></div>
+      </div>
+      <div id="rxBox" class="form-check mt-3 d-none"><input class="form-check-input" type="checkbox" id="rx"><label class="form-check-label" for="rx">
+        Prescription medicine on the bill: prescription has been checked by the pharmacist.</label></div>
+      <hr>
+      <div class="d-flex justify-content-between"><span>Subtotal</span><strong id="subtotal">0.00</strong></div>
+      <div class="d-flex justify-content-between"><span>Discount</span><span id="discAmt">0.00</span></div>
+      <div class="d-flex justify-content-between"><span>Loyalty discount</span><span id="loyAmt">0.00</span></div>
+      <div class="d-flex justify-content-between"><span>Tax ({{ tax }}%)</span><span id="taxAmt">0.00</span></div>
+      <div class="d-flex justify-content-between fs-4"><span>Final bill (Rs)</span><strong id="total">0.00</strong></div>
+      <div class="small text-muted text-end" id="earnNote"></div>
+      <button id="checkout" class="btn btn-success btn-lg w-100 mt-3" data-no-loading disabled>Complete sale</button>
+      <div class="form-text">Batches are chosen automatically (earliest expiry first). Expired batches can never be sold, and the server re-checks everything when you complete the sale.</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="modal fade" id="custModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Add new customer</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="mb-2"><label class="form-label small">Name *</label><input id="cName" class="form-control" maxlength="120"></div>
+    <div class="mb-2"><label class="form-label small">Phone</label><input id="cPhone" class="form-control" maxlength="30"></div>
+    <div class="mb-2"><label class="form-label small">Email</label><input id="cEmail" type="email" class="form-control" maxlength="120"></div>
+    <div class="text-danger small d-none" id="cErr"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" data-no-loading>Cancel</button>
+    <button class="btn btn-primary" id="cSave" data-no-loading>Save &amp; select</button></div></div></div></div>
+
+<div class="modal fade" id="expiredModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-danger border-3">
+  <div class="modal-header bg-danger text-white"><h5 class="modal-title" id="exTitle"></h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p class="fw-semibold" id="exText"></p>
+    <ul class="mb-2"><li>Medicine: <strong id="exMed"></strong></li><li>Batch number: <strong id="exBatch"></strong></li><li>Expiry date: <strong id="exDate"></strong></li></ul>
+    <div class="alert alert-success py-2 mb-0 d-none" id="exSuggest"></div></div>
+  <div class="modal-footer"><button class="btn btn-danger" data-bs-dismiss="modal">OK, understood</button></div></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const TAX = {{ tax }}, CSRF = "{{ csrf_token() }}";
+let cart = [], timer, loyalty = null, requestId = crypto.randomUUID();
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': CSRF}, body: JSON.stringify(body)}).then(r => r.json());
+
+function toast(msg, kind){
+  const d = document.createElement('div'); d.className = 'toast-container position-fixed top-0 end-0 p-3'; d.style.zIndex = 2000;
+  d.innerHTML = '<div class="toast show text-bg-' + kind + ' border-0"><div class="toast-body">' + esc(msg) + '</div></div>';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 5000);
+}
+function showExpired(d){
+  $('exTitle').textContent = d.title; $('exText').textContent = d.text; $('exMed').textContent = d.medicine;
+  $('exBatch').textContent = d.batch_number; $('exDate').textContent = d.expiry_date;
+  const s = $('exSuggest'); s.classList.toggle('d-none', !d.suggestion); s.textContent = d.suggestion || '';
+  new bootstrap.Modal($('expiredModal')).show();
+}
+function fail(d){ if (d.blocked === 'expired') showExpired(d); else toast(d.error || 'Not allowed', 'danger'); }
+
+async function addToCart(m){
+  const line = cart.find(l => l.id === m.id), qty = (line ? line.qty : 0) + 1;
+  const chk = await post('/api/cart/check', {medicine_id: m.id, quantity: qty});      // checked against the database every time
+  if (!chk.ok) { fail(chk); $('search').value = ''; $('results').innerHTML = ''; return; }
+  if (line) line.qty = qty; else cart.push({id: m.id, name: m.name + ' ' + m.strength, price: m.price, qty: 1, stock: m.stock, rx: m.rx});
+  render(); $('search').value = ''; $('results').innerHTML = ''; $('search').focus();
+}
+async function setQty(i, v){
+  const q = Math.max(1, parseInt(v) || 1);
+  const chk = await post('/api/cart/check', {medicine_id: cart[i].id, quantity: q});
+  if (!chk.ok) { fail(chk); } else { cart[i].qty = q; }
+  render();
+}
+function removeLine(i){ cart.splice(i, 1); render(); }
+function render(){
+  const body = $('cart');
+  body.innerHTML = cart.length ? cart.map((l, i) => '<tr><td>' + esc(l.name) + (l.rx ? ' <span class="badge text-bg-secondary">Rx</span>' : '') +
+     '<div class="small text-muted">in stock: ' + l.stock + '</div></td>' +
+     '<td><input type="number" min="1" class="form-control form-control-sm" value="' + l.qty + '" onchange="setQty(' + i + ', this.value)"></td>' +
+     '<td class="text-end">' + fmt(l.price) + '</td><td class="text-end">' + fmt(l.price * l.qty) + '</td>' +
+     '<td><button class="btn btn-sm btn-outline-danger" onclick="removeLine(' + i + ')">&times;</button></td></tr>').join('')
+     : '<tr><td colspan="5" class="text-center text-muted py-4">Bill is empty</td></tr>';
+  $('rxBox').classList.toggle('d-none', !cart.some(l => l.rx));
+  totals();
+}
+function maxPoints(sub, disc){
+  if (!loyalty) return 0;
+  return Math.max(0, Math.min(loyalty.points, Math.floor((sub - disc) / loyalty.point_value + 1e-9)));
+}
+function totals(){
+  const sub = cart.reduce((s, l) => s + l.price * l.qty, 0);
+  const disc = Math.min(Math.max(parseFloat($('discount').value) || 0, 0), sub);
+  let pts = loyalty ? Math.max(0, parseInt($('lpUse').value) || 0) : 0;
+  pts = Math.min(pts, maxPoints(sub, disc));
+  if (loyalty && String(pts) !== $('lpUse').value) $('lpUse').value = pts;
+  const loy = loyalty ? pts * loyalty.point_value : 0, eligible = sub - disc - loy, tax = eligible * TAX / 100;
+  $('subtotal').textContent = fmt(sub); $('discAmt').textContent = fmt(disc); $('loyAmt').textContent = fmt(loy);
+  $('taxAmt').textContent = fmt(tax); $('total').textContent = fmt(eligible + tax); $('lpDisc').textContent = fmt(loy);
+  $('earnNote').textContent = loyalty ? 'Will earn about ' + Math.floor(eligible / loyalty.rs_per_point) + ' point(s)' : '';
+  $('checkout').disabled = !cart.length || ($('payment').value === 'online' && !$('payDone').checked);
+  scheduleQr(eligible + tax);
+}
+let qrTimer, qrAmt = null;
+function scheduleQr(total){
+  const on = $('payment').value === 'online' && total > 0;
+  $('payBox').classList.toggle('d-none', $('payment').value !== 'online');
+  if (!on) {
+    qrAmt = null; $('payQr').classList.add('d-none'); $('payAmt').textContent = '';
+    $('payErr').textContent = $('payment').value === 'online' ? 'Add a medicine to the bill and the payment QR will appear here.' : '';
+    return;
+  }
+  const amt = total.toFixed(2);
+  $('payAmt').textContent = 'Rs ' + fmt(total);
+  if (amt === qrAmt) return;
+  qrAmt = amt; $('payDone').checked = false; clearTimeout(qrTimer);
+  qrTimer = setTimeout(() => loadQr(amt), 300);
+}
+async function loadQr(amt){
+  $('payErr').textContent = '';
+  try {
+    const d = await (await fetch('/api/payment-qr?amount=' + amt)).json();
+    if (!d.ok) { $('payQr').classList.add('d-none'); $('payErr').textContent = d.error; return; }
+    $('payQr').src = d.qr; $('payQr').classList.remove('d-none'); $('payAcct').textContent = d.account;
+  } catch (e) { $('payQr').classList.add('d-none'); $('payErr').textContent = 'Could not load the QR. Check the server log, then press Refresh QR.'; }
+}
+$('payQrLink').onclick = e => { e.preventDefault(); $('payment').value = 'online'; $('payment').onchange(); };
+// Enter key = go to the next section (search -> customer -> discount -> payment -> QR confirm -> Complete sale)
+function goNext(from){
+  const order = ['search', 'customer', 'discount', 'payment'];
+  if ($('payment').value === 'online' && !$('payBox').classList.contains('d-none')) order.push('payDone');
+  order.push('checkout');
+  const nxt = order.slice(order.indexOf(from) + 1).map($).find(el => el && !el.disabled);
+  if (nxt) { nxt.focus(); if (nxt.select) nxt.select(); }
+}
+['customer', 'discount', 'payment', 'payDone'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); goNext(id); }
+}));
+$('search').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const first = document.querySelector('#results button');
+  if (e.target.value.trim() && first) first.click();      // typed/scanned an item: add it, stay here for the next one
+  else goNext('search');                                   // empty box: move on to the customer
+});
+// Add-customer popup: Name -> Phone -> Email -> Save
+[['cName', 'cPhone'], ['cPhone', 'cEmail']].forEach(([a, b]) => $(a).addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $(b).focus(); }
+}));
+$('cEmail').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('cSave').click(); } });
+$('payRefresh').onclick = () => { if (qrAmt) { $('payDone').checked = false; loadQr(qrAmt); } };
+$('payDone').onchange = totals; $('payment').onchange = () => { qrAmt = null; $('payDone').checked = false; totals(); };
+$('discount').oninput = totals; $('lpUse').oninput = totals;
+$('lpMax').onclick = () => { const sub = cart.reduce((s, l) => s + l.price * l.qty, 0); $('lpUse').value = maxPoints(sub, parseFloat($('discount').value) || 0); totals(); };
+$('customer').onchange = async function(){
+  loyalty = null; $('lpUse').value = 0;
+  if (this.value) {
+    const r = await fetch('/api/customers/' + this.value + '/loyalty'); loyalty = await r.json();
+    $('lpBalance').textContent = loyalty.points; $('lpValue').textContent = '(1 point = Rs ' + loyalty.point_value + ')';
+    $('lpExpiring').textContent = loyalty.expiring_soon ? loyalty.expiring_soon + ' point(s) expire within 30 days' : '';
+  }
+  $('loyaltyBox').classList.toggle('d-none', !loyalty); totals();
+};
+$('custModal').addEventListener('shown.bs.modal', () => $('cName').focus());
+$('cSave').onclick = async function(){
+  const err = $('cErr'); err.classList.add('d-none'); this.disabled = true;
+  try {
+    const d = await post('/api/customers', {name: $('cName').value, phone: $('cPhone').value, email: $('cEmail').value});
+    if (!d.ok) { err.textContent = d.error || 'Could not save customer.'; err.classList.remove('d-none'); return; }
+    const sel = $('customer');
+    if (![...sel.options].some(o => o.value == d.id)) {
+      const o = document.createElement('option'); o.value = d.id; o.textContent = d.name + (d.phone ? ' · ' + d.phone : ''); sel.appendChild(o);
+    }
+    sel.value = d.id; sel.onchange();                                   // select + load loyalty points
+    bootstrap.Modal.getInstance($('custModal')).hide();
+    ['cName', 'cPhone', 'cEmail'].forEach(i => $(i).value = '');
+    toast(d.existing ? 'Customer with this phone already exists - selected.' : 'Customer added and selected.', 'success');
+  } catch (e) { err.textContent = 'Network error. Try again.'; err.classList.remove('d-none'); }
+  finally { this.disabled = false; }
+};
+$('search').oninput = function(){
+  clearTimeout(timer); const q = this.value.trim();
+  if (!q) { $('results').innerHTML = ''; return; }
+  timer = setTimeout(async () => {
+    const r = await fetch('/api/medicines?q=' + encodeURIComponent(q)); const list = await r.json();
+    if (list.length === 1 && list[0].barcode === q) { addToCart(list[0]); return; }   // barcode scanner
+    $('results').innerHTML = list.length ? '' : '<div class="list-group-item text-muted">No match</div>';
+    list.forEach(m => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'list-group-item list-group-item-action d-flex justify-content-between';
+      const badge = m.stock > 0 ? '<span class="badge text-bg-success">' + m.stock + '</span>'
+                  : (m.expired > 0 ? '<span class="badge text-bg-danger">expired only</span>' : '<span class="badge text-bg-secondary">out</span>');
+      b.innerHTML = '<span>' + esc(m.name) + ' <small class="text-muted">' + esc(m.strength) + ' ' + esc(m.pack) + '</small>' + (m.rx ? ' <span class="badge text-bg-secondary">Rx</span>' : '') + '</span>' +
+        '<span>Rs ' + fmt(m.price) + ' ' + badge + '</span>';
+      b.onclick = () => addToCart(m); $('results').appendChild(b);       // always asks the server, even for expired-only stock
+    });
+  }, 200);
+};
+$('checkout').onclick = async function(){
+  this.disabled = true;
+  const data = await post('/sales/checkout', {request_id: requestId, items: cart.map(l => ({medicine_id: l.id, quantity: l.qty})),
+      customer_id: $('customer').value, discount: $('discount').value || 0, payment_method: $('payment').value,
+      rx_confirmed: $('rx').checked, payment_confirmed: $('payDone').checked, loyalty_points: parseInt($('lpUse').value) || 0});
+  if (data.ok) { window.location = data.url; } else { fail(data); this.disabled = false; }   // same request_id is reused on retry: no double sale
+};
+</script>
+{% endblock %}

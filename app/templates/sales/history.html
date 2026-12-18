@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Sales history{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Sales history <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+<form class="row g-2 mb-3"><div class="col-md-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Invoice number"></div>
+<div class="col-md-3"><input class="form-control" type="date" name="start" value="{{ start }}"></div><div class="col-md-3"><input class="form-control" type="date" name="end" value="{{ end }}"></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Filter</button></div></form>
+<div class="text-muted mb-2">{{ sales|length }} sale(s), total Rs {{ '{:,.0f}'.format(total) }}{% if not current_user.has_permission('sales.view_all') %} (your sales only){% endif %}</div>
+<div class="table-responsive shadow-sm"><table class="table table-hover mb-0"><thead><tr><th>Invoice</th><th>Date</th><th>Cashier</th><th>Payment</th><th class="text-end">Total</th><th>Status</th></tr></thead><tbody>
+{% for s in sales %}<tr><td><a href="{{ url_for('sales.detail', sale_id=s.id) }}">{{ s.invoice_number }}</a></td><td>{{ s.sale_date|local }}</td><td>{{ s.cashier.username }}</td>
+<td>{{ s.payment_method }}</td><td class="text-end">{{ '{:,.2f}'.format(s.total) }}</td>
+<td><span class="badge text-bg-{{ 'success' if s.status=='completed' else 'warning' }}">{{ s.status.replace('_',' ') }}</span></td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-4">No sales found.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

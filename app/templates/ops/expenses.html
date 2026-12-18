@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Expenses{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Expenses <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+<div class="row g-3"><div class="col-lg-4"><form method="post" class="card card-body border-0 shadow-sm"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2 class="h6">Add expense</h2>
+<div class="mb-2"><select class="form-select" name="category" required>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+<div class="mb-2"><input class="form-control" name="description" placeholder="Description (optional)"></div>
+<div class="mb-2"><input class="form-control" type="number" min="0.01" step="0.01" name="amount" placeholder="Amount (Rs)" required></div>
+<div class="mb-2"><input class="form-control" type="date" name="expense_date" value="{{ today }}" required></div>
+<div class="mb-3"><select class="form-select" name="payment_method"><option value="cash">Paid from cash drawer</option><option value="bank">Paid by bank / online</option></select></div>
+<button class="btn btn-success">Save expense</button></form></div>
+<div class="col-lg-8"><form class="d-flex gap-2 mb-2"><input class="form-control" type="month" name="month" value="{{ month }}" style="max-width:200px"><button class="btn btn-outline-secondary" data-no-loading>Show</button>
+<div class="ms-auto align-self-center">Total: <strong>Rs {{ '{:,.0f}'.format(total) }}</strong></div></form>
+<div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid</th><th class="text-end">Amount</th><th></th></tr></thead><tbody>
+{% for e in rows %}<tr><td>{{ e.expense_date }}</td><td>{{ e.category }}</td><td>{{ e.description or '' }}</td><td>{{ e.payment_method }}</td><td class="text-end">{{ '{:,.2f}'.format(e.amount) }}</td>
+<td><form method="post" action="{{ url_for('ops.expense_delete', eid=e.id) }}" onsubmit="return confirm('Delete this expense?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" data-no-loading>Delete</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-3">No expenses this month.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

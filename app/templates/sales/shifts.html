@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Cashier shift{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Cashier shift & cash reconciliation</h1>
+{% if mine %}
+<div class="card border-0 shadow-sm mb-4"><div class="card-body"><h2 class="h6">Your open shift (since {{ mine.opened_at|local }})</h2>
+  <div class="row text-center g-2 mb-3">
+    {% for label, v in [('Opening cash', mine.opening_cash), ('Cash sales', live.cash_sales), ('Refunds (cash)', live.refunds), ('Cash expenses', live.expenses), ('Expected in drawer', live.expected)] %}
+    <div class="col"><div class="small text-muted">{{ label }}</div><div class="fw-semibold">Rs {{ '{:,.2f}'.format(v) }}</div></div>{% endfor %}</div>
+  <div class="small text-muted mb-3">{{ live.sales_count }} sale(s) this shift, total Rs {{ '{:,.2f}'.format(live.total_sales) }} (all payment methods).</div>
+  <form method="post" action="{{ url_for('sales.shift_close', shift_id=mine.id) }}" class="row g-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-4"><input class="form-control" type="number" step="0.01" min="0" name="actual_cash" placeholder="Counted closing cash (Rs)" required></div>
+    <div class="col-md-5"><input class="form-control" name="notes" placeholder="Notes (optional)"></div>
+    <div class="col-md-3"><button class="btn btn-danger w-100" onclick="return confirm('Close this shift?')">Close shift</button></div></form></div></div>
+{% else %}
+<form method="post" action="{{ url_for('sales.shift_open') }}" class="card card-body border-0 shadow-sm mb-4" style="max-width:480px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="form-label">Opening cash in drawer (Rs)</label>
+  <input class="form-control mb-2" type="number" step="0.01" min="0" name="opening_cash" value="0" required><button class="btn btn-success">Open shift</button></form>{% endif %}
+<h2 class="h6">Shift history</h2>
+<div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Cashier</th><th>Opened</th><th>Closed</th><th class="text-end">Opening</th><th class="text-end">Expected</th><th class="text-end">Actual</th><th class="text-end">Difference</th></tr></thead><tbody>
+{% for s in rows %}<tr><td>{{ s.user.username }}</td><td>{{ s.opened_at|local }}</td><td>{{ s.closed_at|local if s.closed_at else 'Open' }}</td>
+<td class="text-end">{{ '{:,.2f}'.format(s.opening_cash) }}</td><td class="text-end">{{ '{:,.2f}'.format(s.expected_cash) if s.expected_cash is not none else '-' }}</td>
+<td class="text-end">{{ '{:,.2f}'.format(s.actual_cash) if s.actual_cash is not none else '-' }}</td>
+<td class="text-end {{ 'text-danger' if s.difference is not none and s.difference != 0 }}">{{ '{:+,.2f}'.format(s.difference) if s.difference is not none else '-' }}</td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-3">No shifts yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Customers</h1><a class="btn btn-success" href="{{ url_for('ops.customer_new') }}"><i class="bi bi-plus-lg"></i> Add customer</a></div>
+<form class="row g-2 mb-3"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Name or phone"></div><div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Search</button></div></form>
+<div class="table-responsive shadow-sm"><table class="table table-hover mb-0"><thead><tr><th>Name</th><th>Phone</th><th class="text-end">Orders</th><th class="text-end">Total purchases (Rs)</th><th class="text-end">Loyalty points</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><a href="{{ url_for('ops.customer_detail', cid=r.c.id) }}">{{ r.c.name }}</a></td><td>{{ r.c.phone or '-' }}</td><td class="text-end">{{ r.orders }}</td><td class="text-end">{{ '{:,.0f}'.format(r.total) }}</td><td class="text-end">{{ r.c.loyalty_points }}</td></tr>
+{% else %}<tr><td colspan="5" class="text-center text-muted py-4">No customers.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted mt-2">Customers never need a login and phone numbers are optional. Loyalty: 1 point per Rs 100 spent.</p>
+{% endblock %}

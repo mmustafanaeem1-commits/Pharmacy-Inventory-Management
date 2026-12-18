@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><div><h1 class="h4 mb-0">{{ s.name }}</h1><div class="text-muted">{{ s.contact_person or '' }} {{ s.phone or '' }} {{ s.email or '' }} {{ s.address or '' }}</div></div>
+<div><a class="btn btn-outline-primary" href="{{ url_for('purchasing.supplier_edit', sid=s.id) }}">Edit</a> <a class="btn btn-success" href="{{ url_for('purchasing.purchase_new') }}">New purchase</a></div></div>
+<div class="row g-3 mb-3"><div class="col-md-4"><div class="card card-body"><div class="small text-muted">Purchases</div>{{ purchases|length }}</div></div>
+<div class="col-md-4"><div class="card card-body"><div class="small text-muted">Total purchased</div>Rs {{ '{:,.0f}'.format(total) }}</div></div>
+<div class="col-md-4"><div class="card card-body"><div class="small text-muted">Outstanding</div><span class="{{ 'text-danger' if outstanding > 0 }}">Rs {{ '{:,.0f}'.format(outstanding) }}</span></div></div></div>
+<div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Purchase</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Paid</th><th>Status</th></tr></thead><tbody>
+{% for p in purchases %}<tr><td><a href="{{ url_for('purchasing.purchase_detail', pid=p.id) }}">{{ p.purchase_number }}</a></td><td>{{ p.purchase_date }}</td>
+<td class="text-end">{{ '{:,.0f}'.format(p.total_amount) }}</td><td class="text-end">{{ '{:,.0f}'.format(p.amount_paid) }}</td>
+<td><span class="badge text-bg-{{ {'paid':'success','partial':'warning','unpaid':'danger'}[p.payment_status] }}">{{ p.payment_status }}</span></td></tr>
+{% else %}<tr><td colspan="5" class="text-center text-muted py-3">No purchases yet.</td></tr>{% endfor %}</tbody></table></div>
+<p class="small text-muted mt-2">Delivery performance and reliability scoring need expected-delivery dates, which this version does not collect; purchase history and payment status are tracked instead.</p>
+{% endblock %}

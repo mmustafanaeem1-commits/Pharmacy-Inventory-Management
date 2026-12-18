@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Expiry management{% endblock %}
+{% macro table(batches, kind) %}
+<div class="table-responsive shadow-sm mb-4"><table class="table align-middle mb-0"><thead><tr><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="text-end">Days</th><th class="text-end">Qty</th><th class="text-end">Value (Rs)</th><th></th></tr></thead><tbody>
+{% for b in batches %}<tr><td><a href="{{ url_for('inventory.medicine_detail', medicine_id=b.medicine_id) }}">{{ b.medicine.name }}</a></td><td>{{ b.batch_number }}</td><td>{{ b.expiry_date }}</td><td class="text-end">{{ b.days_to_expiry }}</td><td class="text-end">{{ b.quantity }}</td><td class="text-end">{{ '{:,.0f}'.format(b.quantity * b.purchase_price) }}</td>
+<td class="text-end">{% if kind == 'expired' and current_user.has_permission('inventory.manage') %}
+<form method="post" action="{{ url_for('inventory.adjust', batch_id=b.id) }}" class="d-inline" onsubmit="return confirm('Record disposal of {{ b.quantity }} units?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="kind" value="expired"><input type="hidden" name="quantity" value="{{ b.quantity }}"><input type="hidden" name="reason" value="Expired medicine disposal"><input type="hidden" name="next" value="{{ url_for('reports.expiry') }}">
+<button class="btn btn-sm btn-outline-danger" data-no-loading>Record disposal</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="text-center text-muted py-3">None.</td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Expiry management <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+<div><a class="btn btn-sm btn-outline-success" href="{{ url_for('reports.export', kind='expiry', fmt='xlsx') }}">Excel</a> <a class="btn btn-sm btn-outline-danger" href="{{ url_for('reports.export', kind='expiry', fmt='pdf') }}">PDF</a></div></div>
+<div class="alert alert-info py-2">Near-expiry stock value (within 90 days): <strong>Rs {{ '{:,.0f}'.format(near_value) }}</strong>. Expired batches are separated from sellable stock and cannot be sold.</div>
+<h2 class="h6 text-danger">Expired ({{ groups.expired|length }}) · Rs {{ '{:,.0f}'.format(value(groups.expired)) }}</h2>{{ table(groups.expired, 'expired') }}
+<h2 class="h6">Expires within 30 days ({{ groups['30']|length }})</h2>{{ table(groups['30'], '30') }}
+<h2 class="h6">31 to 60 days ({{ groups['60']|length }})</h2>{{ table(groups['60'], '60') }}
+<h2 class="h6">61 to 90 days ({{ groups['90']|length }})</h2>{{ table(groups['90'], '90') }}
+<p class="small text-muted">Wastage recorded in the last 90 days (expired / damaged / missing): {{ wastage|length }} record(s). Full details in Reports.</p>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Stock movements{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Stock movement history</h1>
+<form class="row g-2 mb-3"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Medicine"></div>
+<div class="col-md-3"><select class="form-select" name="type"><option value="">All types</option>
+{% for t in ['purchase','sale','return','adjustment','damaged','expired','missing'] %}<option value="{{ t }}" {{ 'selected' if mtype==t }}>{{ t|title }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Filter</button></div></form>
+<div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Date (UTC)</th><th>Medicine</th><th>Batch</th><th>Type</th><th class="text-end">Change</th><th class="text-end">After</th><th>Reason</th><th>By</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ r.medicine.name }}</td><td>{{ r.batch.batch_number }}</td><td>{{ r.movement_type }}</td>
+<td class="text-end {{ 'text-success' if r.quantity_change > 0 else 'text-danger' }}">{{ '%+d'|format(r.quantity_change) }}</td><td class="text-end">{{ r.quantity_after }}</td><td>{{ r.reason }}</td><td>{{ r.user.username }}</td></tr>
+{% else %}<tr><td colspan="8" class="text-center text-muted py-4">No movements.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

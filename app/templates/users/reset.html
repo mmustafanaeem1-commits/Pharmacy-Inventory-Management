@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Reset password{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Reset password for {{ user.username }}</h1>
+<form method="post" class="card card-body" style="max-width:480px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3"><label class="form-label">Temporary password</label><input class="form-control" type="password" name="password" minlength="8" required></div>
+  <div class="mb-3"><label class="form-label">Confirm</label><input class="form-control" type="password" name="confirm_password" required></div>
+  <div class="form-text mb-3">The user will be asked to change it. This also clears any account lock.</div>
+  <div><button class="btn btn-warning">Reset password</button> <a class="btn btn-link" href="{{ url_for('users.index') }}">Cancel</a></div>
+</form>
+{% endblock %}

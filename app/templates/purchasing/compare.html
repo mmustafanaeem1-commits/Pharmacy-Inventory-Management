@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Supplier price comparison{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Supplier price comparison</h1>
+<form class="row g-2 mb-3"><div class="col-md-6"><select class="form-select" name="medicine_id"><option value="">Choose a medicine</option>
+{% for m in medicines %}<option value="{{ m.id }}" {{ 'selected' if mid == m.id }}>{{ m.name }} {{ m.strength or '' }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Compare</button></div></form>
+{% if mid %}<div class="table-responsive shadow-sm"><table class="table mb-0"><thead><tr><th>Supplier</th><th class="text-end">Latest unit cost (Rs)</th><th>Last purchased</th><th class="text-end">Qty</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{{ 'table-success' if loop.first }}"><td>{{ r.supplier.name }} {{ '(cheapest)' if loop.first and rows|length > 1 }}</td><td class="text-end">{{ '{:,.2f}'.format(r.cost) }}</td><td>{{ r.date }}</td><td class="text-end">{{ r.qty }}</td></tr>
+{% else %}<tr><td colspan="4" class="text-center text-muted py-3">No purchase history for this medicine.</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+{% endblock %}

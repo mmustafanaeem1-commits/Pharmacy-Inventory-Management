@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Smart insights{% endblock %}
+{% block content %}
+<h1 class="h4 mb-1">Smart insights <span class="badge text-bg-primary">{{ active_branch.name }}</span></h1>
+<div class="alert alert-secondary py-2 small"><strong>Predictions, not facts.</strong> Forecast = 60% of the last-14-day average + 40% of the last-60-day average
+(local statistics, no AI service). It uses {{ data_days }} day(s) of sales history. Seasonal patterns need a year or more of data, so a trend % versus the previous 30 days is shown instead. Confirmed stock figures come from the Inventory page.</div>
+
+<h2 class="h6 mt-4">Low-stock prediction and reorder suggestions</h2>
+<div class="table-responsive shadow-sm mb-4"><table class="table table-sm align-middle mb-0"><thead><tr><th>Medicine</th><th class="text-end">Stock now</th><th class="text-end">Avg/day (30d)</th><th class="text-end">Forecast/day</th><th class="text-end">Days left</th><th>Est. stock-out</th><th>Reorder by</th><th class="text-end">Suggested qty</th><th>Trend</th></tr></thead><tbody>
+{% for r in fc if r.status in ('out','urgent','soon') or r.reorder_qty > 0 %}<tr class="{{ {'out':'table-danger','urgent':'table-danger','soon':'table-warning'}.get(r.status, '') }}">
+<td><a href="{{ url_for('inventory.medicine_detail', medicine_id=r.medicine.id) }}">{{ r.medicine.name }}</a> <small class="text-muted">{{ r.medicine.strength or '' }}</small></td>
+<td class="text-end">{{ r.stock }}</td><td class="text-end">{{ '%.1f'|format(r.avg30) }}</td><td class="text-end">{{ '%.1f'|format(r.forecast) }}</td>
+<td class="text-end">{{ '%.0f'|format(r.days_left) if r.days_left is not none else '-' }}</td><td>{{ r.stockout or '-' }}</td><td>{{ r.reorder_date or '-' }}</td><td class="text-end"><strong>{{ r.reorder_qty }}</strong></td>
+<td>{{ ('%+.0f%%'|format(r.trend)) if r.trend is not none else '-' }}</td></tr>
+{% else %}<tr><td colspan="9" class="text-center text-muted py-3">Nothing needs reordering.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2 class="h6">Waste prevention warnings</h2>
+{% for w in waste %}<div class="alert alert-warning py-2 mb-2">{{ w.message }} <span class="text-muted">(at risk: {{ w.at_risk }} units, about Rs {{ '{:,.0f}'.format(w.value) }})</span></div>
+{% else %}<p class="text-muted">No batch is predicted to expire unsold.</p>{% endfor %}
+
+<h2 class="h6 mt-4">Dead stock (no sale for {{ bucket }}+ days)</h2>
+<div class="btn-group btn-group-sm mb-2">{% for d in [30, 60, 90] %}<a class="btn btn-outline-secondary {{ 'active' if bucket == d }}" href="?dead={{ d }}">{{ d }}+ days</a>{% endfor %}</div>
+<div class="table-responsive shadow-sm mb-4"><table class="table table-sm align-middle mb-0"><thead><tr><th>Medicine</th><th class="text-end">Qty</th><th class="text-end">Stock value</th><th>Last sale</th><th class="text-end">Idle days</th><th>Recommended action</th></tr></thead><tbody>
+{% for d in dead %}<tr><td>{{ d.medicine.name }}</td><td class="text-end">{{ d.qty }}</td><td class="text-end">{{ '{:,.0f}'.format(d.value) }}</td><td>{{ d.last_sale or 'never sold' }}</td><td class="text-end">{{ d.idle_days }}</td><td>{{ d.action }}</td></tr>
+{% else %}<tr><td colspan="6" class="text-center text-muted py-3">No dead stock in this window.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2 class="h6">Unusual activity (last 30 days)</h2>
+<p class="small text-muted">A flag means "please look", not "someone did something wrong".</p>
+{% for f in flags %}<div class="alert alert-{{ 'danger' if f.severity == 'High' else 'warning' }} py-2 mb-2"><strong>{{ f.severity }}: {{ f.what }}.</strong> {{ f.detail }} <span class="text-muted small">{{ f.when|local }}</span></div>
+{% else %}<p class="text-muted">No unusual activity detected.</p>{% endfor %}
+
+<h2 class="h6 mt-4">Batch record checks (authenticity records)</h2>
+<p class="small text-muted">The system cannot verify that a medicine is genuine. It only flags missing or suspicious record details so staff can check with the supplier or manufacturer.</p>
+{% for r in records %}<div class="alert alert-secondary py-2 mb-2">{{ r.batch.medicine.name }} batch {{ r.batch.batch_number }}: {{ r.issues }}.</div>
+{% else %}<p class="text-muted">All batch records look complete.</p>{% endfor %}
+{% endblock %}

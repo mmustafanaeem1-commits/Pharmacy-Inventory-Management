@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ m.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h1 class="h4 mb-0">{{ m.name }} <small class="text-muted">{{ m.strength or '' }}</small></h1>
+  <div class="text-muted">{{ m.active_ingredient or '' }} · {{ m.manufacturer or '' }} · {{ m.category.name }}</div></div>
+  <div>{% if current_user.has_permission('batch.manage') %}<a class="btn btn-success" href="{{ url_for('inventory.batch_new', medicine_id=m.id) }}">Add batch</a>{% endif %}
+  {% if current_user.has_permission('medicine.manage') %}<a class="btn btn-outline-primary" href="{{ url_for('inventory.medicine_edit', medicine_id=m.id) }}">Edit</a>{% endif %}</div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Selling / purchase</div>Rs {{ '{:,.2f}'.format(m.selling_price) }} / {{ '{:,.2f}'.format(m.purchase_price) }}</div></div>
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Sellable stock</div>{{ m.sellable_in(bid) }} (min {{ m.min_stock_level }}) at {{ active_branch.name }}
+    {% if m.expired_in(bid) %}<div class="text-danger small">+ {{ m.expired_in(bid) }} expired (blocked from sale)</div>{% endif %}</div></div>
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Barcode</div>{{ m.barcode or '-' }}</div></div>
+  <div class="col-md-3"><div class="card card-body"><div class="small text-muted">Flags</div>{{ 'Rx ' if m.requires_prescription }}{{ 'Cold chain' if m.is_temperature_sensitive }}{{ '-' if not (m.requires_prescription or m.is_temperature_sensitive) }}</div></div>
+</div>
+<h2 class="h6">Batches at {{ active_branch.name }} (sold earliest-expiry first)</h2>
+<div class="table-responsive shadow-sm mb-4"><table class="table mb-0"><thead><tr><th>Batch</th><th>Expiry</th><th>Days left</th><th class="text-end">Qty</th><th class="text-end">Cost</th><th>Status</th></tr></thead><tbody>
+{% for b in batches %}<tr><td>{{ b.batch_number }}</td><td>{{ b.expiry_date }}</td><td>{{ b.days_to_expiry }}</td>
+<td class="text-end">{{ b.quantity }}</td><td class="text-end">{{ '{:,.2f}'.format(b.purchase_price) }}</td>
+{% set s = status(b) %}<td><span class="badge text-bg-{{ {'expired':'danger','30':'danger','60':'warning','90':'info','ok':'success'}[s] }}">{{ 'Expired' if s=='expired' else ('Expires in ' ~ b.days_to_expiry ~ ' days' if s!='ok' else 'OK') }}</span></td></tr>
+{% else %}<tr><td colspan="6" class="text-muted text-center">No batches yet.</td></tr>{% endfor %}</tbody></table></div>
+{% if alternatives %}<h2 class="h6">Same active ingredient</h2>
+<div class="alert alert-warning py-2 small">Suggestions only. A qualified pharmacist must review every substitution; the system never substitutes automatically.</div>
+<ul>{% for a in alternatives %}<li><a href="{{ url_for('inventory.medicine_detail', medicine_id=a.id) }}">{{ a.name }}</a> {{ a.strength or '' }} ({{ a.manufacturer or '' }})</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

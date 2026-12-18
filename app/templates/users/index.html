@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}User Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">User Management</h1>
+  <a class="btn btn-success" href="{{ url_for('users.new') }}"><i class="bi bi-person-plus me-1"></i>Add New User</a>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name or username"></div>
+  <div class="col-md-3"><select class="form-select" name="role"><option value="">All roles</option>
+    {% for r in roles %}<option value="{{ r.id }}" {{ 'selected' if role == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select class="form-select" name="status"><option value="">Any status</option>
+    <option value="active" {{ 'selected' if status=='active' }}>Active</option><option value="inactive" {{ 'selected' if status=='inactive' }}>Inactive</option></select></div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary w-100" data-no-loading>Filter</button></div>
+</form>
+<div class="table-responsive shadow-sm"><table class="table align-middle mb-0">
+<thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Created</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for u in users %}<tr>
+<td>{{ u.full_name }}</td><td>{{ u.username }}</td><td><span class="badge text-bg-info">{{ u.role.name }}</span></td>
+<td><span class="badge text-bg-{{ 'success' if u.is_active_account else 'secondary' }}">{{ 'Active' if u.is_active_account else 'Inactive' }}</span></td>
+<td>{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else 'Never' }}</td>
+<td>{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+<td class="text-end text-nowrap">
+  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit', user_id=u.id) }}">Edit</a>
+  <a class="btn btn-sm btn-outline-warning" href="{{ url_for('users.reset_password', user_id=u.id) }}">Reset password</a>
+  <form method="post" action="{{ url_for('users.toggle', user_id=u.id) }}" class="d-inline"
+        onsubmit="return confirm('{{ 'Deactivate' if u.is_active_account else 'Activate' }} user {{ u.username }}?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-outline-{{ 'danger' if u.is_active_account else 'success' }}" data-no-loading>{{ 'Deactivate' if u.is_active_account else 'Activate' }}</button></form>
+</td></tr>{% else %}<tr><td colspan="7" class="text-center text-muted py-4">No users match.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
